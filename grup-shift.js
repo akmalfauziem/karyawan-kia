@@ -24,12 +24,12 @@ const shiftGrupSelect = document.getElementById("shiftGrup");
 const HARI_ID = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 const ALLOWED_GROUPS = ["A", "B", "C", "D"];
 
-// Urutan resmi Departemen di dalam Grup Karyawan
+// Urutan resmi 7 Departemen di dalam Grup Karyawan
 const DEPT_ORDER = [
-  "SUPERVISOR SHIFT",
-  "BODY PREP",
+  "SPV. SHIFT / KORLAP",
+  "BODY PREPARATION",
   "PRESS",
-  "GLAZE PREP",
+  "GLAZE PREPARATION",
   "GLAZING LINE",
   "KILN",
   "SORTIR PACKING"
@@ -158,10 +158,12 @@ function extractGroupLetter(name) {
 function normalizeDeptLabel(rawDept) {
   const clean = String(rawDept || "").trim().toUpperCase().replace(/\s+/g, " ");
   if (!clean) return "";
-  if (clean.includes("SUPERVISOR")) return "SUPERVISOR SHIFT";
-  if (clean.includes("BODY")) return "BODY PREP";
+  if (clean.includes("SPV") || clean.includes("SUPERVISOR") || clean.includes("KORLAP")) {
+    return "SPV. SHIFT / KORLAP";
+  }
+  if (clean.includes("BODY")) return "BODY PREPARATION";
   if (clean.includes("PRESS")) return "PRESS";
-  if (clean.includes("GLAZE PREP") || clean === "GLAZE") return "GLAZE PREP";
+  if (clean.includes("GLAZE PREP") || clean === "GLAZE") return "GLAZE PREPARATION";
   if (clean.includes("GLAZING")) return "GLAZING LINE";
   if (clean.includes("KILN")) return "KILN";
   if (clean.includes("SORTIR") || clean.includes("PACKING")) return "SORTIR PACKING";
@@ -402,13 +404,18 @@ function renderAnggotaGrup(namaGrup) {
     return (a.nama || "").localeCompare(b.nama || "");
   });
 
-  // Kelompokkan per Departemen sesuai susunan 1-6
+// Kelompokkan per Departemen sesuai susunan 1-7
   const groupedSections = [];
   DEPT_ORDER.forEach((deptName, idx) => {
     const listInDept = sortedMembers.filter((m) => normalizeDeptLabel(m.dept) === deptName);
     if (listInDept.length > 0) {
+      const labelHeader =
+        deptName === "SPV. SHIFT / KORLAP"
+          ? `${idx + 1}. SPV. SHIFT / KORLAP (${activeGrupName.toUpperCase()})`
+          : `${idx + 1}. ${deptName}`;
+
       groupedSections.push({
-        title: `${idx + 1}. ${deptName}`,
+        title: labelHeader,
         items: listInDept
       });
     }
