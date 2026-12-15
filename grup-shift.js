@@ -28,6 +28,7 @@ const ALLOWED_GROUPS = ["A", "B", "C", "D"];
 const DEPT_ORDER = [
   "SUPERVISOR SHIFT",
   "BODY PREP",
+  "PRESS",
   "GLAZE PREP",
   "GLAZING LINE",
   "KILN",
@@ -159,6 +160,7 @@ function normalizeDeptLabel(rawDept) {
   if (!clean) return "";
   if (clean.includes("SUPERVISOR")) return "SUPERVISOR SHIFT";
   if (clean.includes("BODY")) return "BODY PREP";
+  if (clean.includes("PRESS")) return "PRESS";
   if (clean.includes("GLAZE PREP") || clean === "GLAZE") return "GLAZE PREP";
   if (clean.includes("GLAZING")) return "GLAZING LINE";
   if (clean.includes("KILN")) return "KILN";
