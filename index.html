@@ -402,11 +402,11 @@
         </div>
       </section>
 
-      <!-- MENU 3: GRUP KARYAWAN -->
+     <!-- MENU 3: GRUP KARYAWAN -->
       <section id="page-grup" class="page-section hidden space-y-4">
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
           <h2 class="text-lg font-bold text-slate-900">GRUP KARYAWAN</h2>
-          <p class="text-xs text-slate-500">Kelola grup/regu kerja dan lihat daftar anggota karyawan di tiap grup</p>
+          <p class="text-xs text-slate-500">Kelola grup/regu kerja, cari karyawan, dan lihat susunan anggota berdasarkan departemen</p>
         </div>
 
         <!-- Form Tambah Grup -->
@@ -425,7 +425,7 @@
 
         <!-- Daftar Grup & Anggota -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div class="lg:col-span-6 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden self-start">
             <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
               Daftar Grup
             </div>
@@ -450,24 +450,31 @@
           </div>
 
           <div
-            class="lg:col-span-6 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col justify-between">
+            class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col justify-between">
             <div>
               <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase text-slate-600">Anggota Grup</span>
+                <span class="text-xs font-semibold uppercase text-slate-600">Anggota Grup (Per Departemen)</span>
                 <span id="selectedGrupLabel" class="text-xs font-bold text-blue-700">Pilih grup</span>
               </div>
 
-              <!-- Form Masukkan Karyawan ke Grup Terpilih -->
+              <!-- Filter Pencarian Nama + Form Masukkan Karyawan ke Grup Terpilih -->
               <form id="assignGrupForm"
-                class="p-3.5 border-b border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row gap-2">
-                <select id="assignKaryawanSelect"
-                  class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
-                  <option value="">-- Pilih Karyawan --</option>
-                </select>
-                <button id="btnAssignGrup" type="submit"
-                  class="px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition whitespace-nowrap">
-                  + Masukkan ke Grup
-                </button>
+                class="p-3.5 border-b border-slate-200 bg-slate-50/60 space-y-2">
+                <div class="relative">
+                  <input id="assignSearchInput" type="text"
+                    placeholder="Cari nama karyawan, NIP, atau departemen sebelum memilih..."
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <select id="assignKaryawanSelect"
+                    class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                    <option value="">-- Pilih Karyawan --</option>
+                  </select>
+                  <button id="btnAssignGrup" type="submit"
+                    class="px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition whitespace-nowrap">
+                    + Masukkan ke Grup
+                  </button>
+                </div>
               </form>
 
               <div class="overflow-x-auto">
@@ -475,7 +482,7 @@
                   <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-xs">
                       <th class="py-3 px-3">Nama</th>
-                      <th class="py-3 px-3">Bagian</th>
+                      <th class="py-3 px-3">Departemen</th>
                       <th class="py-3 px-3">Status</th>
                       <th class="py-3 px-3 text-center">Aksi</th>
                     </tr>
