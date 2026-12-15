@@ -4,6 +4,7 @@ const grupMemberBody = document.getElementById("grupMemberBody");
 const selectedGrupLabel = document.getElementById("selectedGrupLabel");
 
 const assignGrupForm = document.getElementById("assignGrupForm");
+const assignSearchInput = document.getElementById("assignSearchInput");
 const assignKaryawanSelect = document.getElementById("assignKaryawanSelect");
 const btnAssignGrup = document.getElementById("btnAssignGrup");
 
@@ -22,6 +23,16 @@ const shiftGrupSelect = document.getElementById("shiftGrup");
 
 const HARI_ID = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 const ALLOWED_GROUPS = ["A", "B", "C", "D"];
+
+// Urutan resmi Departemen di dalam Grup Karyawan
+const DEPT_ORDER = [
+  "SUPERVISOR SHIFT",
+  "BODY PREP",
+  "GLAZE PREP",
+  "GLAZING LINE",
+  "KILN",
+  "SORTIR PACKING"
+];
 
 // Titik awal sesuai gambar jadwal 16 November 2026
 const SEED_START_DATE = "2026-11-16";
@@ -143,6 +154,24 @@ function extractGroupLetter(name) {
   return ALLOWED_GROUPS.includes(clean) ? clean : null;
 }
 
+function normalizeDeptLabel(rawDept) {
+  const clean = String(rawDept || "").trim().toUpperCase().replace(/\s+/g, " ");
+  if (!clean) return "";
+  if (clean.includes("SUPERVISOR")) return "SUPERVISOR SHIFT";
+  if (clean.includes("BODY")) return "BODY PREP";
+  if (clean.includes("GLAZE PREP") || clean === "GLAZE") return "GLAZE PREP";
+  if (clean.includes("GLAZING")) return "GLAZING LINE";
+  if (clean.includes("KILN")) return "KILN";
+  if (clean.includes("SORTIR") || clean.includes("PACKING")) return "SORTIR PACKING";
+  return clean;
+}
+
+function getDeptSortIndex(rawDept) {
+  const norm = normalizeDeptLabel(rawDept);
+  const idx = DEPT_ORDER.indexOf(norm);
+  return idx === -1 ? DEPT_ORDER.length : idx;
+}
+
 function findPrevShiftCandidates(currVal, nextVal) {
   const res = [];
   Object.entries(NEXT_SHIFT_RULES).forEach(([pairKey, outVal]) => {
@@ -206,11 +235,6 @@ function getAutoShiftForDate(letter, isoDateStr) {
   return result;
 }
 
-/**
- * Mengembalikan:
- * - lemburSet: Set tanggal (YYYY-MM-DD) yang masuk lembur otomatis
- * - windows: array { startIso, endIso, seninShift, selasaShift } yang beririsan dengan periode aktif
- */
 function evaluateLemburMingguan(letter, dateList, overrideShiftMap) {
   const lemburSet = new Set();
   const windows = [];
@@ -271,18 +295,46 @@ function evaluateLemburMingguan(letter, dateList, overrideShiftMap) {
 function syncAssignGrupDropdown() {
   if (!assignKaryawanSelect) return;
   const rows = typeof getAllKaryawanRows === "function" ? getAllKaryawanRows() : [];
+  const keyword = (assignSearchInput?.value || "").trim().toLowerCase();
+
+  const filteredRows = keyword
+    ? rows.filter((r) => {
+        const nama = (r.nama || "").toLowerCase();
+        const nip = (r.nip || "").toLowerCase();
+        const dept = (r.dept || "").toLowerCase();
+        const bagian = (r.bagian || "").toLowerCase();
+        const grup = (r.nama_grup || "").toLowerCase();
+        return (
+          nama.includes(keyword) ||
+          nip.includes(keyword) ||
+          dept.includes(keyword) ||
+          bagian.includes(keyword) ||
+          grup.includes(keyword)
+        );
+      })
+    : rows;
+
+  const placeholderText = keyword
+    ? `-- Pilih Karyawan (${filteredRows.length} cocok) --`
+    : "-- Pilih Karyawan --";
 
   assignKaryawanSelect.innerHTML =
-    `<option value="">-- Pilih Karyawan --</option>` +
-    rows
+    `<option value="">${placeholderText}</option>` +
+    filteredRows
       .map((r) => {
+        const infoDept = r.dept ? ` • ${normalizeDeptLabel(r.dept)}` : "";
         const infoGrup = r.nama_grup ? ` • Grup: ${r.nama_grup}` : "";
-        const infoBag = r.bagian ? ` • ${r.bagian}` : "";
-        return `<option value="${r.id}">${escapeHtml(r.nama)}${escapeHtml(infoBag)}${escapeHtml(infoGrup)}</option>`;
+        return `<option value="${r.id}">${escapeHtml(r.nama)}${escapeHtml(infoDept)}${escapeHtml(infoGrup)}</option>`;
       })
       .join("");
 
+  // Jika hasil pencarian hanya 1 orang, otomatis pilih orang tersebut
+  if (keyword && filteredRows.length === 1) {
+    assignKaryawanSelect.value = String(filteredRows[0].id);
+  }
+
   const hasActiveGrup = Boolean(activeGrupName);
+  if (assignSearchInput) assignSearchInput.disabled = !hasActiveGrup;
   assignKaryawanSelect.disabled = !hasActiveGrup;
   if (btnAssignGrup) {
     btnAssignGrup.disabled = !hasActiveGrup;
@@ -290,6 +342,12 @@ function syncAssignGrupDropdown() {
       ? "px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition whitespace-nowrap"
       : "px-4 py-2 text-sm font-medium bg-slate-300 text-slate-500 rounded-lg cursor-not-allowed whitespace-nowrap";
   }
+}
+
+if (assignSearchInput) {
+  assignSearchInput.addEventListener("input", () => {
+    syncAssignGrupDropdown();
+  });
 }
 
 function syncShiftDropdowns() {
@@ -330,26 +388,70 @@ function renderAnggotaGrup(namaGrup) {
   );
 
   if (members.length === 0) {
-    grupMemberBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada karyawan di grup ini. Pilih karyawan di atas lalu klik "+ Masukkan ke Grup".</td></tr>`;
+    grupMemberBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada karyawan di grup ini. Cari nama di atas lalu klik "+ Masukkan ke Grup".</td></tr>`;
     return;
   }
 
-  grupMemberBody.innerHTML = members
-    .map(
-      (m) => `
-      <tr class="hover:bg-slate-50">
-        <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(m.nama)}</td>
-        <td class="py-2.5 px-3">${escapeHtml(m.bagian || "-")}</td>
-        <td class="py-2.5 px-3 text-xs font-semibold">${escapeHtml(m.status_karyawan || "-")}</td>
-        <td class="py-2.5 px-3 text-center">
-          <button type="button" onclick="handleRemoveMemberFromGrup(${m.id}, '${escapeHtml(m.nama)}')"
-            class="px-2.5 py-1 text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 rounded">
-            Keluarkan
-          </button>
-        </td>
-      </tr>
-    `
-    )
+  // Urutkan anggota berdasarkan urutan 6 Departemen resmi, lalu nama abjad
+  const sortedMembers = [...members].sort((a, b) => {
+    const dA = getDeptSortIndex(a.dept);
+    const dB = getDeptSortIndex(b.dept);
+    if (dA !== dB) return dA - dB;
+    return (a.nama || "").localeCompare(b.nama || "");
+  });
+
+  // Kelompokkan per Departemen sesuai susunan 1-6
+  const groupedSections = [];
+  DEPT_ORDER.forEach((deptName, idx) => {
+    const listInDept = sortedMembers.filter((m) => normalizeDeptLabel(m.dept) === deptName);
+    if (listInDept.length > 0) {
+      groupedSections.push({
+        title: `${idx + 1}. ${deptName}`,
+        items: listInDept
+      });
+    }
+  });
+
+  // Departemen lain di luar 6 daftar utama (jika ada)
+  const otherItems = sortedMembers.filter((m) => !DEPT_ORDER.includes(normalizeDeptLabel(m.dept)));
+  if (otherItems.length > 0) {
+    groupedSections.push({
+      title: "DEPARTEMEN LAINNYA / BELUM DIISI",
+      items: otherItems
+    });
+  }
+
+  grupMemberBody.innerHTML = groupedSections
+    .map((sec) => {
+      const headerRow = `
+        <tr class="bg-blue-50/80 border-t border-b border-blue-100">
+          <td colspan="4" class="py-2 px-3 text-xs font-bold text-blue-900 tracking-wide">
+            ${escapeHtml(sec.title)} (${sec.items.length} orang)
+          </td>
+        </tr>
+      `;
+
+      const itemRows = sec.items
+        .map((m) => {
+          const displayDept = normalizeDeptLabel(m.dept) || "-";
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(m.nama)}</td>
+              <td class="py-2.5 px-3 text-xs font-semibold text-slate-700">${escapeHtml(displayDept)}</td>
+              <td class="py-2.5 px-3 text-xs font-semibold">${escapeHtml(m.status_karyawan || "-")}</td>
+              <td class="py-2.5 px-3 text-center">
+                <button type="button" onclick="handleRemoveMemberFromGrup(${m.id}, '${escapeHtml(m.nama)}')"
+                  class="px-2.5 py-1 text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 rounded">
+                  Keluarkan
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      return headerRow + itemRows;
+    })
     .join("");
 }
 
@@ -443,6 +545,7 @@ async function handleAssignGrupSubmit(e) {
     return;
   }
 
+  if (assignSearchInput) assignSearchInput.value = "";
   if (assignKaryawanSelect) assignKaryawanSelect.value = "";
   if (typeof loadKaryawan === "function") {
     await loadKaryawan();
