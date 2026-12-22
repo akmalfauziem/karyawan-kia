@@ -1,0 +1,9 @@
+/* Penyesuaian tambahan untuk tabel & tampilan */
+table th {
+  white-space: nowrap;
+}
+
+#formModal.flex {
+  display: flex;
+}
+
